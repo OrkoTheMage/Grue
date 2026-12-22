@@ -1,153 +1,80 @@
-import express from 'express'
-import helmet from 'helmet'
-import cors from 'cors'
-import cookieParser from 'cookie-parser'
+import mongoose from 'mongoose'
 import config from './config.js'
+import app from './app.js'
+import { User } from './models/User.js'
 
 /**
  * server/src/index.js
  *
- * The API's bootstrap: middleware, route mounting, listen.
+ * The API's entry point: connect to MongoDB, then listen.
  *
- * The middleware order below is load-bearing, not incidental:
+ * The Express app itself lives in src/app.js, which exports it without
+ * listening — that is what lets the smoke boot the real app in-process
+ * against an ephemeral database.
  *
- *   1. `trust proxy` — Railway terminates TLS at the edge and forwards the
- *      original client IP via `X-Forwarded-For`. Without this, every
- *      rate-limit decision would key on Railway's load-balancer IP instead
- *      of the client's, and the limiter would throttle everyone at once.
- *      Value 1 trusts the first hop (Railway's proxy); anything higher
- *      trusts hops we do not control.
- *
- *   2. `helmet` — security headers, before anything can produce a response.
- *
- *   3. CORS — before the routes, so a rejected origin never reaches a
- *      handler.
- *
- *   4. `express.json` — body parsing, before the routes read `req.body`.
- *
- *   5. `cookie-parser` — populates `req.cookies`. Must run BEFORE the CSRF
- *      middleware (which reads the CSRF token from `req.cookies`) and before
- *      `authenticate` (which reads the JWT from `req.cookies`).
- *
- * The route table itself arrives in phase 2. Phase 1 mounts a single
- * `/api/health` route so the middleware chain, the CORS allowlist and the
- * no-store policy are all exercised end to end.
+ * Order matters here. The database is connected BEFORE the port is bound,
+ * so a request can never arrive at a server that has no database. The
+ * unique index on `name` is built before the port is bound too, so the
+ * first two visitors cannot race each other into a duplicate account.
  */
 
-const app = express()
+const connect = async () => {
+  // Mongoose's default `strictQuery` behaviour differs between versions;
+  // setting it explicitly keeps the query filter behaviour stable.
+  mongoose.set('strictQuery', true)
 
-// See note 1 above.
-app.set('trust proxy', 1)
-
-// ── Security headers ─────────────────────────────────────────────────────────
-app.use(helmet())
-
-// HSTS — force HTTPS for one year on the apex + every subdomain. Pairs with
-// the `helmet()` defaults above to round out the transport-security story.
-// Loaded as a separate middleware so a CSP directive can sit alongside it
-// without churning the `helmet()` call.
-app.use((req, res, next) => {
-  res.setHeader(
-    'Strict-Transport-Security',
-    'max-age=31536000; includeSubDomains',
-  )
-  next()
-})
-
-// ── CORS ─────────────────────────────────────────────────────────────────────
-// The landing reaches the API through a server-side hop in production, so the
-// browser's own request is same-origin and never carries an Origin header
-// the CORS check would see. This allowlist still governs direct calls —
-// curl, a native client, and the day the landing calls the API cross-origin.
-//
-// The origin callback allows a MISSING Origin header (no Origin at all) —
-// that is curl, a native app, or a server-to-server call, none of which
-// carry credentials a browser would.
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin) return callback(null, true)
-      if (config.allowedOrigins.includes(origin)) return callback(null, true)
-      return callback(new Error(`CORS: Origin ${origin} not allowed`))
-    },
-    credentials: true,
-  }),
-)
-
-// ── Body parsing ─────────────────────────────────────────────────────────────
-app.use(express.json({ limit: '100kb' }))
-
-// ── Cookies ──────────────────────────────────────────────────────────────────
-// `cookie-parser` only parses the cookie envelope so we can read the keys;
-// signing the JWT is not its job.
-app.use(cookieParser())
-
-// ── No-store on API responses ────────────────────────────────────────────────
-// The API sits behind a CDN hop in production (the Vercel rewrite forwards
-// `/api/*` to this server). A cached authenticated response would be served
-// to the next visitor. `no-store` makes that impossible and is correct
-// regardless of what sits in front of the server.
-app.use('/api', (req, res, next) => {
-  res.setHeader('Cache-Control', 'no-store')
-  next()
-})
-
-// ── Routes ───────────────────────────────────────────────────────────────────
-// The full route table (auth, stats, secrets) lands in phase 2.
-app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    ok: true,
-    service: 'grue-api',
-    env: config.env,
-    version: '2.0.0',
+  await mongoose.connect(config.mongoUri, {
+    serverSelectionTimeoutMS: 10000,
   })
-})
 
-// ── 404 for unknown API routes ───────────────────────────────────────────────
-// An unmatched path under /api is a client error, not an HTML page — the
-// SPA fallback rewrite lives on the landing, not here.
-app.use('/api', (req, res) => {
-  res.status(404).json({ error: 'Not found' })
-})
+  // Build the declared indexes — in particular the UNIQUE index on
+  // `name`. `User.init()` creates what is missing WITHOUT dropping
+  // anything, which is the safe half of `syncIndexes()`.
+  await User.init()
 
-// ── Error handler ────────────────────────────────────────────────────────────
-// Known errors map to friendly messages; everything else is a generic 500
-// that does NOT leak internals. The stack stays in the server log, never in
-// the response.
-app.use((err, req, res, next) => {
-  // eslint-disable-next-line no-unused-vars
-  if (res.headersSent) return next(err)
+  // The legacy app's `db.collection('users')` wrote documents whose
+  // `discoveredSecrets` was a plain object and whose `stats` might be
+  // absent. Mongoose reads those fine — the defaults fill in the gaps.
+  // Nothing to migrate: the previous cluster no longer exists.
 
-  const isCorsError = err.message && err.message.startsWith('CORS:')
+  app.listen(config.port, () => {
+    console.log(
+      `[grue-api] listening on port ${config.port} (${config.env}) — ` +
+        `landing ${config.landingUrl}, api ${config.apiUrl}`,
+    )
+  })
+}
 
-  if (isCorsError) {
-    return res.status(403).json({ error: 'Origin not allowed' })
-  }
-
-  // Mongoose validation / cast / duplicate-key errors arrive here.
-  if (err.name === 'ValidationError') {
-    return res.status(400).json({ error: 'Validation failed' })
-  }
-  if (err.name === 'CastError') {
-    return res.status(400).json({ error: 'Malformed identifier' })
-  }
-  if (err.code === 11000) {
-    return res.status(409).json({ error: 'Already exists' })
-  }
-
-  const status = err.status || err.statusCode || 500
-  if (status >= 500) {
-    console.error('[grue-api] unhandled error:', err)
-    return res.status(500).json({ error: 'Internal server error' })
-  }
-
-  return res.status(status).json({ error: err.message || 'Request failed' })
-})
-
-// ── Listen ───────────────────────────────────────────────────────────────────
-app.listen(config.port, () => {
-  console.log(
-    `[grue-api] listening on port ${config.port} (${config.env}) — ` +
-      `landing ${config.landingUrl}, api ${config.apiUrl}`,
+/**
+ * Shut down cleanly.
+ *
+ * Railway sends SIGTERM when it stops a deployment or scales the service
+ * down. Without a handler, the process is killed mid-request and Mongo
+ * logs a connection reset. Closing the Mongoose connection first lets the
+ * in-flight work finish.
+ */
+const shutdown = (signal) => {
+  console.log(`[grue-api] ${signal} received — closing the database connection`)
+  mongoose.connection.close(false).then(
+    () => process.exit(0),
+    () => process.exit(1),
   )
+}
+
+process.on('SIGTERM', () => shutdown('SIGTERM'))
+process.on('SIGINT', () => shutdown('SIGINT'))
+
+connect().catch((err) => {
+  // The most common cause of a failure here is a MONGODB_URI that names a
+  // cluster that does not exist — a placeholder, a typo, or the old
+  // cluster that was taken down. The raw DNS error does not say which
+  // variable is wrong, so say it.
+  const isDns = err.code === 'ENOTFOUND' || err.name === 'MongoNetworkError'
+  console.error(
+    '[grue-api] failed to start:',
+    isDns
+      ? `could not reach the MongoDB cluster in MONGODB_URI (${err.message})`
+      : err,
+  )
+  process.exit(1)
 })

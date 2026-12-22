@@ -1,6 +1,7 @@
 import dotenv from 'dotenv'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { JWT_EXPIRES_IN, JWT_EXPIRES_IN_MS } from './utils/jwtConstants.js'
 
 /**
  * server/src/config.js
@@ -90,19 +91,9 @@ const PORT = 5000
 // window, so the cookie and the token expire together and the client never
 // holds a cookie whose token is already dead.
 //
-// A visitor who logs into the CLI to hunt the 15 secrets should not be
-// signed out between sittings, so the window is generous — a week.
-const JWT_EXPIRES_IN = '7d'
-const JWT_EXPIRES_IN_MS = 7 * 24 * 60 * 60 * 1000
-
-// Cookie names. Centralised here so the route handlers, the auth middleware
-// and the CSRF middleware all read the same constant — the alternative
-// (string literals scattered across the server source) is how you end up
-// writing to one cookie name and reading from another after a typo.
-//
-// They are namespaced with the brand because the API and the landing will
-// share the `grue.sh` registrable domain once `api.grue.sh` is live, and a
-// generic name like `token` would collide with anything else set there.
+// The window itself lives in utils/jwtConstants.js so the constant and its
+// millisecond counterpart cannot drift apart — the two are read together
+// here and the smoke asserts they agree.
 const JWT_COOKIE_NAME = 'grue_session'
 const CSRF_COOKIE_NAME = 'grue_csrf'
 

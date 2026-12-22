@@ -40,7 +40,7 @@ grue/
 └── package.json        v1.1.3, "dev": "next dev -p 3001"
 ```
 
-Surface inventory: ~45 CLI commands, 15 per-user discoverable "secrets", 5 stat
+Surface inventory: ~45 CLI commands, 14 per-user discoverable "secrets", 5 stat
 counters, an ASCII startup animation, a CRT overlay with a glow animation, a
 touch-device alternative UI (`MobileFileTree`), 7 project/game detail pages
 (local mp4 + screenshot gallery + tag chips), and a `/resume` page embedding a
@@ -240,7 +240,7 @@ To be confirmed, the following must all survive:
   `coinflip` `d4`–`d20` `hey`/`hello`/`hi` `joke` `magic8ball` `passwordgen`
   `e`/`n`/`s`/`w` `examine`/`look`/`x` `i`/`inventory` `sudo`/`chmod`
   `wait`/`z` `xyzzy` `light`/`torch`/`match`/`lantern`
-- 15 per-user discoverable secrets, and the "already discovered" message
+- 14 per-user discoverable secrets, and the "already discovered" message
 - 5 stat counters (`diceRolled` `magic8ballUsed` `coinsFlipped` `gamesPlayed`
   `secretsFound`)
 - The multi-stage auth prompt (username → password → confirm), including
@@ -622,7 +622,7 @@ database user, IP allowlist and connection string come later.
    delete.
 
 **Accounts: kept.** The user's answer implies the login / register / stats
-feature and the 15-secret hunt survive the rebuild — "fresh everything" means
+feature and the 14-secret hunt survive the rebuild — "fresh everything" means
 fresh *infrastructure* behind them, not their removal. The CLI's account
 commands stay, the backend behind them is rebuilt from scratch, and the
 schema is designed new (there is no old data to fit to).
@@ -995,7 +995,7 @@ Nothing added.** Confirmed by user, 2026-12-22.
 | Surface | Detail |
 |---|---|
 | Commands | all ~45: `login` `logout` `register` `stats` `whoami` `who` `whoareyou` `c`/`clear` `echo` `help` `helpmore` `reboot`/`refresh`/`reload`/`reset`/`restart` `time` `version`/`ver`/`v`/`--v`/`--version` `ps` `kill` `df`/`du`/`top` `cat` `cd` `ls` `pwd` `mkdir` `man` `rm` `touch` `cp`/`mv` `open` `coinflip` `d4`–`d20` `hey`/`hello`/`hi` `joke` `magic8ball` `passwordgen` `e`/`n`/`s`/`w` `examine`/`look`/`x` `i`/`inventory` `sudo`/`chmod` `wait`/`z` `xyzzy` `light`/`torch`/`match`/`lantern` |
-| Secrets | 15 per-user discoverables, incl. the "already discovered" message |
+| Secrets | 14 per-user discoverables, incl. the "already discovered" message |
 | Stats | 5 counters: `diceRolled` `magic8ballUsed` `coinsFlipped` `gamesPlayed` `secretsFound` |
 | Auth flow | the multi-stage prompt — username → password → confirm; `login <user>` skips the username stage |
 | Terminal | history ↑/↓, click-to-focus, the `>` echo of the typed command |
@@ -1115,7 +1115,7 @@ confirmed by default.** 2026-12-22.
 | Phase | State | Commit |
 |---|---|---|
 | 1 — scaffold | **done** | `a63c980` |
-| 2 — server | not started | — |
+| 2 — server | **done** | _uncommitted — the user commits_ |
 | 3 — landing | not started | — |
 | 4 — docs + cleanup | not started | — |
 
@@ -1165,6 +1165,91 @@ The legacy Next.js app — `src/`, `pages/`, `lib/`, `models/`, `utils/`,
 **Note:** there are now **two** `vercel.json` files. The root one belongs to the
 legacy app and goes in phase 4; `landing/vercel.json` is the live one once the
 Vercel project's root directory is set to `landing/`.
+
+---
+
+### Phase 2 — what landed
+
+```
+server/src/
+├── app.js             the Express app — middleware, routes, error handler. Exports it
+│                      WITHOUT listening, so the smoke can boot it in-process.
+├── index.js           connects to Mongo, builds the unique index, then listens.
+├── config.js          the frozen env reader (done in phase 1)
+├── models/User.js     the one document type: name, passwordHash, stats, discoveredSecrets
+├── routes/
+│   ├── auth.js        register, login, logout, me, csrf
+│   ├── stats.js       GET/POST /api/stats
+│   └── secrets.js     GET/POST /api/secrets
+├── middleware/
+│   ├── auth.js        authenticate — verifies the JWT cookie, attaches req.user
+│   └── csrf.js        the double-submit check + issueCsrfToken
+└── utils/
+    ├── authConstants.js   name/password rules, rate limits
+    ├── jwtConstants.js    the one session window
+    ├── statsConstants.js  STAT_KEYS — the counters, and the schema built from them
+    ├── secretsConstants.js  SECRET_NAMES — the 14 secrets
+    ├── cookies.js         the set + clear options, side by side
+    └── validation.js      the express-validator chains
+```
+
+**The wire format (new):**
+
+| Route | Purpose |
+|---|---|
+| `POST /api/auth/register` | `{name, password}` → 201, sets the session + CSRF cookies |
+| `POST /api/auth/login` | `{name, password}` → 200, sets the session + CSRF cookies |
+| `POST /api/auth/logout` | → 204, clears both cookies |
+| `GET /api/auth/me` | → `{user: {name}}` — the client asks the server who it is |
+| `GET /api/auth/csrf` | → `{csrfToken}` and sets the CSRF cookie |
+| `GET /api/stats` | → `{stats, discoveredSecrets}` |
+| `POST /api/stats` | `{statKey}` → increments one counter |
+| `GET /api/secrets` | → `{discoveredSecrets}` |
+| `POST /api/secrets` | `{name}` → records a discovery, atomically |
+
+The legacy app had ONE endpoint with an `operation` field switching between
+four behaviours. The rebuild splits it into one router per resource, and no
+route accepts an account name at all — identity comes from the session, so
+there is no name in the request to be wrong about.
+
+#### Behaviour the rebuild ADDS (deliberate — flagged for review)
+
+These are not in the legacy app. Each one fixes something the legacy shape
+could not survive.
+
+| Addition | Why |
+|---|---|
+| Name: 3–32 chars, `[A-Za-z0-9_-]` only | The name renders into the terminal prompt and `/home/<name>`. An unconstrained string can put control characters there. |
+| Password: at least 8 characters | The legacy app took anything. |
+| Password: at most 72 **bytes** | bcryptjs truncates at 72 bytes — a longer password is hashed as if it were shorter, so two different passwords would open the same account. |
+| `name` carries a UNIQUE index | Nothing stopped two accounts sharing a name. The pre-check answers the common case; the index is the real guard. |
+| A constant-time login | The legacy login skipped the hash comparison when the name did not exist, which was enough to enumerate every account. |
+| Register limiter 20/hour, login limiter 10 per 15 min | premier-tax's login limit, and a register limit that is generous for a NAT'd address. |
+| The CSRF cookie carries the JWT's lifetime | The session cookie outlives a browser restart (7 days). A session-scoped CSRF cookie would not — the client's first mutating request after reopening the site would 403 with nothing to explain it. |
+| `GET /api/auth/csrf` | So a client that lost its cookies can get a token without signing in again. |
+
+#### Verified in phase 2
+
+`yarn smoke:server` — **60 passed, 1 skipped, 0 failed.** The skipped one is
+the server↔landing secret-list mirror, which needs `landing/src/data/secrets.js`
+(phase 3).
+
+The smoke is **self-contained**: it starts an ephemeral MongoDB
+(`mongodb-memory-server`), boots the real Express app in-process, runs every
+assertion over HTTP, and tears the whole thing down. No database, no running
+server, no setup — it works on a fresh clone.
+
+`yarn smoke:server --url=<deployed api>` runs the same assertions against a
+live API, and deletes the throwaway account it created when `MONGODB_URI` is
+available.
+
+What it asserts: the cookie attributes (`HttpOnly`, `SameSite=Lax`, `Path=/`,
+and that the CSRF cookie is NOT `HttpOnly`); that a mutating request with no
+or a mismatched CSRF header is refused; that a wrong password and an unknown
+name are indistinguishable; that the same secret recorded twice counts once;
+that three concurrent secret recordings all land; that `no-store` is on every
+`/api` response; the CORS allowlist in both directions; that the login
+limiter actually answers 429; and the two cross-file invariants.
 
 ---
 

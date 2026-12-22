@@ -252,13 +252,27 @@ Two smoke scripts, both runnable against a live URL:
 ```sh
 # the API — creates a test user, exercises the whole auth + stats + secrets
 # round-trip, then deletes everything it created
-yarn smoke:server --url=https://grue-api.up.railway.app
+MONGODB_URI='<the prod connection string>' \
+  yarn smoke:server --url=https://grue-api.up.railway.app
 
 # the landing — renders every route, walks every element, checks the media
 yarn smoke:landing --url=https://grue.vercel.app
 ```
 
-Both leave the production database exactly as they found it.
+`MONGODB_URI` is what lets the API smoke delete the throwaway account it
+creates. Without it the account is left behind and the summary says so.
+
+**Two things to expect from a remote API smoke:**
+
+- It spends the server's rate-limit budget for your IP — about six register
+  attempts and fifteen login attempts — so **you will not be able to sign in
+  again for ~15 minutes** afterwards. That is the limiter doing its job.
+- The throwaway account is named `smoke-<random>`, so it is easy to find
+  and remove by hand if the cleanup does not run.
+
+Locally, `yarn smoke:server` needs no database and no running server: it
+starts an ephemeral MongoDB, boots the real API in-process, and tears
+everything down when it is done.
 
 ---
 
