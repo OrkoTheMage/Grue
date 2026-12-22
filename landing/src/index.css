@@ -1,38 +1,46 @@
 /**
  * landing/src/index.css
  *
- * Global CSS. This file is the reset and the page-level defaults ONLY —
- * every colour, size and font lives in `styles/` as a token, and every
- * component-level rule lives in a styled component.
+ * Global CSS. This file is the reset, the font face, and the page-level
+ * defaults ONLY — every colour, size and font lives in `styles/` as a
+ * token, and every component-level rule lives in a styled component.
  *
  * The one thing this file cannot do is read `styles/colors.js`: plain CSS
  * cannot import a JS token. So the handful of values the browser needs
  * before React mounts (the page background, the default text colour) are
  * duplicated here as CSS custom properties, each carrying a "Mirrors … ->
- * token" comment. A value that does not match the token it names is a bug.
+ * token" comment. A value that does not match the token it names is a
+ * bug.
  *
  * The design tokens themselves:
  *   styles/colors.js       every surface colour
  *   styles/typography.js   the mono stack and the pixel font
- *   styles/breakpoints.js  the one width rule
+ *   styles/breakpoints.js  the width rules
  *   styles/animations.js   shared keyframes
  */
+
+@font-face {
+  /* Press Start 2P — self-hosted. See styles/typography.js for why it is
+     not a Google Fonts <link>. */
+  font-family: 'Press Start 2P';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/PressStart2P-Regular.woff2') format('woff2');
+}
 
 :root {
   /* Mirrors styles/colors.js -> colors.canvas */
   --color-canvas: #000000;
 
-  /* Mirrors styles/colors.js -> colors.surface */
-  --color-surface: #0a0a0a;
+  /* Mirrors styles/colors.js -> colors.pageCanvas */
+  --color-page-canvas: #050608;
 
   /* Mirrors styles/colors.js -> colors.textPrimary */
   --color-text-primary: #ffffff;
 
-  /* Mirrors styles/colors.js -> colors.textSecondary */
-  --color-text-secondary: #9aa39a;
-
-  /* Mirrors styles/colors.js -> colors.accent */
-  --color-accent: #4d7cff;
+  /* Mirrors styles/colors.js -> colors.textMuted */
+  --color-text-muted: #9ca3af;
 
   /* Mirrors styles/typography.js -> typography.mono */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
@@ -81,6 +89,16 @@ select {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid #4d7cff;
   outline-offset: 2px;
+}
+
+/* The legacy app hid the scrollbar entirely. It is kept — a terminal that
+   does not scroll is a terminal with no way to see what it printed. */
+::-webkit-scrollbar {
+  display: none;
+}
+
+html {
+  scrollbar-width: none;
 }

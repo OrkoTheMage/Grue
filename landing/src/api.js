@@ -1,4 +1,5 @@
 import config from './config'
+import { readCsrfToken, CSRF_HEADER_NAME } from './utils/csrf.js'
 
 /**
  * landing/src/api.js
@@ -20,7 +21,16 @@ import config from './config'
  *   `credentials: 'include'` makes the browser send the session cookie. A
  *   same-origin request sends it anyway, but spelling it out keeps the
  *   intent explicit and survives a switch to a direct cross-origin call.
+ *
+ * CSRF
+ *   Every mutating request carries the CSRF token in a header, read from
+ *   the readable `grue_csrf` cookie. The server compares the header with
+ *   the cookie and refuses the request if they do not match. See
+ *   `utils/csrf.js`.
  */
+
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+
 class ApiError extends Error {
   constructor(message, status, data) {
     super(message)
@@ -32,14 +42,21 @@ class ApiError extends Error {
 
 async function request(endpoint, options = {}) {
   const { body, headers, ...rest } = options
+  const method = (rest.method || 'GET').toUpperCase()
 
   const init = {
     ...rest,
+    method,
     credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       ...headers,
     },
+  }
+
+  if (!SAFE_METHODS.has(method)) {
+    const csrfToken = readCsrfToken()
+    if (csrfToken) init.headers[CSRF_HEADER_NAME] = csrfToken
   }
 
   if (body !== undefined && !(body instanceof FormData)) {

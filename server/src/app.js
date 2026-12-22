@@ -7,6 +7,7 @@ import { csrfProtection } from './middleware/csrf.js'
 import authRoutes from './routes/auth.js'
 import statsRoutes from './routes/stats.js'
 import secretsRoutes from './routes/secrets.js'
+import jokeRoutes from './routes/joke.js'
 
 /**
  * server/src/app.js
@@ -101,6 +102,7 @@ app.use(csrfProtection)
 app.use('/api/auth', authRoutes)
 app.use('/api/stats', statsRoutes)
 app.use('/api/secrets', secretsRoutes)
+app.use('/api/joke', jokeRoutes)
 
 // A cheap liveness probe that says nothing about the database.
 app.get('/api/health', (req, res) => {

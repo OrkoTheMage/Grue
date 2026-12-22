@@ -223,6 +223,27 @@ try {
   }
 
   // ═════════════════════════════════════════════════════════════════════════
+  setSection('routes')
+  // ═════════════════════════════════════════════════════════════════════════
+  {
+    // The joke route proxies a third party. The upstream may be slow or
+    // down, so the assertion is that the ROUTE EXISTS (it answers with a
+    // joke or with a 502 — never with a 404). That is not flaky, and it
+    // catches the route being unmounted.
+    const joke = await request('GET', '/api/joke')
+    check(
+      'the joke route is mounted',
+      joke.status !== 404,
+      `the route answered ${joke.status}`,
+    )
+    check(
+      'the joke route answers with a joke or a fetch failure',
+      joke.status === 200 || joke.status === 502,
+      `the route answered ${joke.status} ${JSON.stringify(joke.data)}`,
+    )
+  }
+
+  // ═════════════════════════════════════════════════════════════════════════
   setSection('registration')
   // ═════════════════════════════════════════════════════════════════════════
   {
@@ -497,6 +518,24 @@ try {
       skip(
         "the server's secret list and the landing's match",
         'landing/src/data/secrets.js does not exist yet (phase 3)',
+      )
+    }
+
+    // The CSRF cookie's NAME is the one value in the whole scheme that has
+    // to be agreed on in advance. The two trees cannot import each other,
+    // so the smoke is what keeps them in step.
+    const landingCsrfPath = path.join(repoRoot, 'landing/src/utils/csrf.js')
+    if (fs.existsSync(landingCsrfPath)) {
+      const landingCsrf = await import('../landing/src/utils/csrf.js')
+      check(
+        "the server's CSRF cookie name and the landing's match",
+        cfg.csrf.cookieName === landingCsrf.CSRF_COOKIE_NAME,
+        `server ${cfg.csrf.cookieName} vs landing ${landingCsrf.CSRF_COOKIE_NAME}`,
+      )
+    } else {
+      skip(
+        "the server's CSRF cookie name and the landing's match",
+        'landing/src/utils/csrf.js does not exist yet',
       )
     }
   }
