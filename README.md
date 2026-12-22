@@ -31,6 +31,10 @@ monorepo that follows the house `PROJECT-CONVENTIONS.md`.
 **Grue does not and will not deal with email.** No SMTP, no Mailpit, no
 transactional mail, no DKIM. See `PROJECT-CONVENTIONS.md` §13.
 
+`PROJECT-CONVENTIONS.md` is **gitignored**, matching the house pattern: it is
+a local working copy of a shared template with grue's §13 filled in, and the
+durable rules live in the owning files' doc-comments and in this README.
+
 ---
 
 ## Project structure
@@ -69,8 +73,28 @@ grue/
 │   └── smoke-*.mjs           # the smokes
 ├── .env.example              # the canonical env-var contract
 ├── package.json              # root — version controller + dev wrapper
-└── PROJECT-CONVENTIONS.md    # local working copy, §13 filled in
+├── PROVISIONING.md           # the deployment runbook
+└── PROJECT-CONVENTIONS.md    # local working copy, §13 filled in (gitignored)
 ```
+
+---
+
+## The commands
+
+Type `help` inside the terminal for the short list and `helpmore` for the
+rest. The full set:
+
+| | |
+|---|---|
+| **Account** | `register` · `login` · `logout` · `stats` · `whoami` · `whoareyou` |
+| **Terminal** | `clear` (`c`) · `echo` · `help` · `helpmore` · `reboot` · `time` · `version` · `ps` · `kill` · `df` (`du`, `top`) |
+| **Filesystem** | `ls` · `cd` · `pwd` · `cat` · `open` |
+| **Curiosity** | `coinflip` · `d4` `d6` `d8` `d10` `d12` `d20` · `hello` (`hey`, `hi`) · `joke` · `magic8ball` · `passwordgen` |
+| **Secrets** | fourteen of them, hidden across `direction` (`e`, `n`, `s`, `w`) · `examine` · `inventory` · `sudo` · `wait` · `xyzzy` · `light` · `man` · `rm` · `touch` · `mkdir` · `cp` · `df` · `help` |
+
+`login` and `register` are interactive — they prompt for a username, then a
+password, then the password again. Passing a username on the command line
+skips the first prompt.
 
 ---
 
