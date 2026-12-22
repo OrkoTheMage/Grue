@@ -169,13 +169,33 @@ const startPreviewServer = async (port) => {
       () => reject(new Error('the preview server did not start in time')),
       30000,
     )
-    child.stdout.on('data', (chunk) => {
-      if (chunk.toString().includes('Local:')) {
-        clearTimeout(timer)
-        resolve()
-      }
+    child.stderr.on('data', (chunk) => process.stderr.write(`[preview] ${chunk}`))
+    child.on('error', (err) => {
+      clearTimeout(timer)
+      reject(err)
     })
-    child.on('error', reject)
+    child.on('exit', (code) => {
+      clearTimeout(timer)
+      reject(new Error(`the preview server exited early (code ${code})`))
+    })
+
+    // Poll the port instead of parsing stdout: Vite's banner is wrapped in
+    // ANSI colour codes when the build forces colour (as Vercel does), which
+    // breaks a plain `includes('Local:')` match.
+    const poll = () => {
+      const socket = net.connect(port, '127.0.0.1')
+      socket.once('connect', () => {
+        socket.destroy()
+        clearTimeout(timer)
+        child.removeAllListeners('exit')
+        resolve()
+      })
+      socket.once('error', () => {
+        socket.destroy()
+        setTimeout(poll, 250)
+      })
+    }
+    poll()
   })
 
   return child
