@@ -146,6 +146,17 @@ yarn smoke:landing    # renders every route, walks every element
 yarn smoke:server     # the auth + stats + secrets round-trip, against Mongo
 ```
 
+`smoke:server` is **self-contained**: it starts an ephemeral MongoDB, boots the
+real API in-process, runs every assertion over HTTP, and tears the whole thing
+down. No database, no running server, no setup — it works on a fresh clone.
+
+Point it at a deployed API with `--url=`:
+
+```sh
+MONGODB_URI='<the prod connection string>' \
+  yarn smoke:server --url=https://grue-api.up.railway.app
+```
+
 ---
 
 ## License
