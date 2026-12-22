@@ -28,62 +28,59 @@ PR description and the README's deployment table so it's easy to find.
 
 ## 1. MongoDB Atlas — the database
 
-The current cluster (`grue.gbty8.mongodb.net`) is gone, so this is a clean
-slate. **One cluster, two databases.**
+**Status: DONE.** Cluster `grue.c6up9w1.mongodb.net` (project `Grue`).
 
-### 1.1 Create the cluster
+One cluster, **two databases**, and **two database users** — one per
+environment, so a leaked dev credential is not a prod credential.
 
-| Field | Value |
-|---|---|
-| Provider | MongoDB (free tier / M0) |
-| Region | Whichever is nearest your users |
-| Cluster name | `grue` |
-| Tier | M0 (free) — plenty for a portfolio |
+| | Database | User | Credential |
+|---|---|---|---|
+| Development | `dev` | `grue-dev-user` | in `.env.dev` |
+| Production | `prod` | `grue-prod-user` | on the Railway service |
 
-### 1.2 Create the database user
-
-| Field | Value |
-|---|---|
-| Username | `grue` |
-| Password | **Generate it** — don't type one |
-| Database User Privileges | **Read and write to any database** |
-
-> The password goes into `MONGODB_URI` and nowhere else. It never enters the
-> repo, never enters a `VITE_*` var, and never appears in a log line.
-
-### 1.3 Network access — the one decision with a real tradeoff
-
-The API will connect from Railway, and you'll connect from your own machine
-for dev.
-
-| Option | What it means |
-|---|---|
-| **A — allow `0.0.0.0/0`** | The Atlas credentials are the only barrier. Simplest; works with Railway's dynamic egress IPs for free. Standard on the free tier for a project this size. |
-| **B — allowlist specific IPs** | Tighter. Needs Railway **static egress IPs**, which is a paid Railway feature — without it, the service's outbound IPs change and the connection breaks on the next deploy. Also add your own machine's IP for dev. |
-
-**Recommendation: A**, with the understanding that the cluster holds only
-grue's own data (usernames, password hashes, stats counters, a set of
-discovered secrets) and nothing of value. If you'd rather be tight, do B and
-buy the Railway static IPs.
-
-### 1.4 The two connection strings
-
-Atlas shows one connection string per database. Take the **SRV** form for each:
+Each database holds one collection: `users`.
 
 ```
-mongodb+srv://grue:<password>@grue.<xxxx>.mongodb.net/dev?retryWrites=true&w=majority
-mongodb+srv://grue:<password>@grue.<xxxx>.mongodb.net/prod?retryWrites=true&w=majority
+grue.c6up9w1.mongodb.net
+├── dev/    → users (0 documents)
+└── prod/   → users (0 documents)
 ```
 
-The only difference is `dev` vs `prod` in the path. The `retryWrites=true`
-and `w=majority` parameters are **required** — Mongoose 8 uses transactions
-and Atlas's free tier is a replica set, so omitting them causes writes to fail
-with a confusing error.
+The `users` collection carries a **unique index on `name`**, built by
+`User.init()` at boot. It exists in both databases already, so the first two
+visitors to each environment cannot race each other into a duplicate account.
 
-### 1.5 What I need from you
+### The connection strings
 
-- [ ] The **prod** connection string → Railway's `MONGODB_URI`
-- [ ] The **dev** connection string → `.env.dev`
+```
+mongodb+srv://grue-dev-user:<password>@grue.c6up9w1.mongodb.net/dev?retryWrites=true&w=majority
+mongodb+srv://grue-prod-user:<password>@grue.c6up9w1.mongodb.net/prod?retryWrites=true&w=majority
+```
+
+Keep `retryWrites=true&w=majority` — Mongoose 8 uses transactions and the
+cluster is a replica set.
+
+### ⚠ One thing still to tighten
+
+Both users currently hold **Read and write to any database**, so the dev
+credential CAN write to the prod database (verified). The credentials are
+separate; the permissions are not.
+
+To scope them, in Atlas: **Database Access → the user → Edit → Database
+User Privileges → Custom Role**, and attach `readWrite` to that user's own
+database (`dev` for `grue-dev-user`, `prod` for `grue-prod-user`).
+
+This is defence in depth rather than an active hole — the prod URI is only in
+`.env.prod` and on the Railway service — but it is a two-minute change.
+
+### Network access
+
+The API connects from Railway, and you connect from your own machine for dev.
+Railway's egress IPs are **dynamic** unless you are on a plan with static
+egress IPs, so a strict allowlist would break on the next deploy.
+`0.0.0.0/0` is the practical answer — the only thing protecting the cluster
+is the password, and the cluster holds nothing but usernames, password
+hashes, stat counters and a set of discovered secrets.
 
 ---
 

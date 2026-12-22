@@ -1115,8 +1115,8 @@ confirmed by default.** 2026-12-22.
 | Phase | State | Commit |
 |---|---|---|
 | 1 — scaffold | **done** | `a63c980` |
-| 2 — server | **done** | _uncommitted — the user commits_ |
-| 3 — landing | not started | — |
+| 2 — server | **done** | _committed by the user_ |
+| 3 — landing | **done** | _uncommitted — the user commits_ |
 | 4 — docs + cleanup | not started | — |
 
 ### Phase 1 — what landed
@@ -1250,6 +1250,104 @@ name are indistinguishable; that the same secret recorded twice counts once;
 that three concurrent secret recordings all land; that `no-store` is on every
 `/api` response; the CORS allowlist in both directions; that the login
 limiter actually answers 429; and the two cross-file invariants.
+
+---
+
+### Phase 3 — what landed
+
+```
+landing/src/
+├── main.jsx              ReactDOM root + BrowserRouter + AuthProvider
+├── App.jsx               the route table
+├── config.js             the frozen env reader
+├── api.js                the only HTTP entry point
+├── index.css             the reset + the @font-face + the page defaults
+├── styles/
+│   ├── colors.js         every colour in the app
+│   ├── typography.js     the mono stack and the pixel face
+│   ├── breakpoints.js    the two width rules
+│   └── animations.js     glow, neonGlow, halftoneShift, halftoneFlicker, flicker, fadeIn
+├── components/
+│   ├── ui/               Button, CRTOverlay, LogLine, Modal, PixelText, Prompt,
+│   │                     ScreenshotGallery, TagChip, Terminal, VideoPlayer
+│   ├── sections/         TerminalShell, ProjectShell
+│   ├── seo/              SEO.jsx
+│   └── mobile/           MobileFileTree.jsx
+├── pages/                Home (the CLI), Project, Resume, NotFound
+├── hooks/                useTerminal, useCommandHistory, useCommandLine, useAuthFlow,
+│                         useStats, useSecrets, useTouchDevice, useStartupMessage
+├── context/              AuthContext.jsx
+├── utils/                commands/ (the registry), directory.js, tones.js, csrf.js,
+│                         device.js
+└── data/                 projects, games, tagColors, secrets, help, contact,
+                          filesystem, lines, startup, version
+```
+
+**The command registry** is the centre of the rebuild. The legacy app had one
+638-line `switch` inside a React component; it is now one function per
+command in its own file, dispatched through `utils/commands/index.js`. Three
+things fall out of that:
+
+- The handlers are PURE — they take a context and write to the log through
+  it. They import no React and render no JSX.
+- The command set is DATA. The landing smoke walks the registry and asserts
+  every command and every alias the legacy app accepted is still there. The
+  parity contract is now a check, not a promise.
+- The log is ENTRIES, not JSX — `{text, tone}`, `{segments}`, or
+  `{text, tone, href}`. `ui/LogLine.jsx` renders them, which is what lets
+  the smoke read what the CLI printed.
+
+**The prerender** (`landing/scripts/prerender.mjs`) runs after `vite build`,
+drives a real headless browser through every public route, and writes the
+mounted HTML back to `dist/<route>/index.html`. The prerendered pages carry
+their own `<title>`, description, OG tags, Twitter tags, canonical link and
+body content — verified, not assumed. The CLI at `/` is loaded but NOT
+written: it is client-only by nature, and there is nothing to prerender.
+
+It also fails the build on an **uncaught error or a console error** in the
+browser. That is the one place a real browser loads every route, so it is
+the place to catch a runtime error a JSDOM smoke cannot.
+
+**The pixel font is self-hosted** — `landing/public/fonts/PressStart2P-Regular.woff2`,
+12 KB, committed. The legacy app pulled it from Google at runtime.
+
+#### Deliberate behaviour CHANGES (flagged for review)
+
+These are not in the legacy app. Each one is a fix, but they change what a
+visitor sees.
+
+| Change | Why |
+|---|---|
+| **Touch detection uses `navigator.maxTouchPoints`, not `'ontouchstart' in window`** | `'ontouchstart' in window` is **not a reliable touch test** — `ontouchstart` is part of the `GlobalEventHandlers` mixin, which every browser mixes into `window`, so the property is present whether or not the device has a touchscreen. MDN says so outright. The legacy `usesOnScreenKeyboard()` used it ALONE, so on a browser that defines the property the whole site served the **mobile file tree instead of the CLI**. |
+| An unknown slug renders the **404 page**, not "Nothing here." | `/:slug` matches every single segment, so the catch-all route could never catch one. The project route now renders `<NotFound />` itself. |
+| `window.open` carries `noopener,noreferrer` | The legacy `window.open(url, '_blank')` gave the new tab a reference to the opener. |
+| A secret's local state is updated even when the server says it was already recorded | The legacy app left the local map untouched, so re-running the command re-posted it every time. |
+| The `joke` command goes through `GET /api/joke` | Decided in Q9a: the legacy fetched from a third party **directly from the browser**, handing the visitor's IP over on every invocation. The API proxies it now, with a rate limit and a timeout. |
+| The version is injected from the root `package.json` | The legacy had it in two places — the package.json and a hardcoded `Grue.sh v1.1.3` — and they drifted. |
+
+#### Verified in phase 3
+
+`yarn smoke:landing` — **30 passed, 0 failed.** Self-contained: esbuild
+bundles `landing/scripts/smoke-entry.jsx`, JSDOM renders it. No dev server,
+no browser, no system dependencies.
+
+`yarn smoke:server` — **64 passed, 0 failed** (the two cross-file invariants
+are now live: the secret list and the CSRF cookie name).
+
+Both smokes are green, and the build is green:
+
+```
+yarn smoke:server   → ✓ 64 passed
+yarn smoke:landing  → ✓ 30 passed
+yarn build          → ✓ built, 8 routes prerendered, no console errors
+```
+
+**Also verified by hand, in a real browser** (Chrome, via the prerender's
+own binary): the startup animation types out, the ASCII logo fades in and
+glows, the tips appear, the prompt renders with the block caret, `help`
+prints the command list in the legacy's exact layout, and the project pages
+render with the self-hosted pixel font, the neon headings, the brand-coloured
+tag chips and the video demo.
 
 ---
 
