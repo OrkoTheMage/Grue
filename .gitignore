@@ -53,5 +53,6 @@ PROJECT-CONVENTIONS.md
 .tmp/
 
 # ── smoke test temp files (written to landing/ at runtime, deleted in finally) ──
-landing/.smoke-entry.mjs
+# The bundle is temporary. The entry point (landing/scripts/smoke-entry.jsx)
+# is committed — it is part of the harness.
 landing/.smoke-bundle.mjs
