@@ -1116,8 +1116,9 @@ confirmed by default.** 2026-12-22.
 |---|---|---|
 | 1 — scaffold | **done** | `a63c980` |
 | 2 — server | **done** | _committed by the user_ |
-| 3 — landing | **done** | _uncommitted — the user commits_ |
-| 4 — docs + cleanup | not started | — |
+| 3 — landing | **done** | _committed by the user_ |
+| 4 — docs + cleanup | **done** | _uncommitted — the user commits_ |
+| 5 — visual parity with the legacy app | **done** | _uncommitted — the user commits_ |
 
 ### Phase 1 — what landed
 
@@ -1351,3 +1352,134 @@ tag chips and the video demo.
 
 ---
 
+---
+
+### Phase 5 — visual parity with the legacy app
+
+The rebuild changed the app's *structure* completely, and the legacy app's
+*look* did not survive it. The legacy app was restored from git
+(`git worktree add /tmp/grue-legacy b8a8a7b`), run on :3002, and compared
+against the rebuild on :3000 — measured, not eyeballed, with a headless
+browser reading the computed styles and the bounding boxes.
+
+#### The checklist — what was compared, and what it found
+
+| # | Surface | Legacy | Rebuild (before) | Fix |
+|---|---|---|---|---|
+| 1 | Terminal font size | 24px (`text-2xl`) | 18px | `typography.size` → 1.5rem |
+| 2 | Terminal line height | 32px | 24.3px | `typography.lineHeightTerminal` → 1.3333 |
+| 3 | Terminal horizontal position | text at x=280 (48rem block + 24px inner padding) | text at x=256 (no inner padding) | The 1.5rem padding moved INSIDE the 48rem block |
+| 4 | Terminal vertical position | content centred, document 40px taller than the viewport, scrolled to the bottom | content top-aligned, no scroll | The legacy's four-container chain reproduced exactly |
+| 5 | Terminal wrap | `whitespace-pre` — a line never wraps | `pre-wrap` — one tip wrapped onto two lines | `white-space: pre` |
+| 6 | Terminal glyph rendering | **no font smoothing** — crisp | `antialiased` globally — softer | **kept `antialiased`** — the softer rendering is the one that was wanted (see below) |
+| 7 | ASCII logo | 24px / line-height 1.3333 — **segmented** into horizontal stripes | 24px / 1.2 | **24px / lh 1 / scaleY(1.3333) in a 320px frame** — solid, same 720px width, same 320px height. A deliberate departure from the legacy; see below |
+| 8 | Scroll-to-bottom | settled at scrollY 40 and stayed | oscillated 40→20→40 and settled at 6 | `overflow-anchor: none` — Chrome's scroll anchoring was fighting the terminal's own scroll |
+| 9 | **The halftone dithering** | visible on the project pages | **completely absent** | The overlay was moved INSIDE the elevated band; see below |
+| 10 | Project page geometry | breadcrumb x=172, h1 x=172 w=936, container x=140 w=1000 | identical after the fix | — |
+| 11 | The About box | `padding 1.5rem`, `1px solid rgba(255,255,255,0.7)`, `radius 4px` | `1.25rem 1.5rem`, `borderSubtle`, `radius 6px` | matched |
+| 12 | The empty-state placeholder | `2px dashed rgba(255,255,255,0.15)`, pixel face, uppercase | `1px dashed`, mono face | matched |
+| 13 | The GitHub / Play icons | 18×18 | 24×24 (lucide's default) | `size={18}` |
+| 14 | The pixel font's small tracking | `.pixel-font-small` — tracking 0.01em on the breadcrumb, buttons and footer | 0.07em everywhere | `PixelText` gained a `small` prop |
+
+#### The ASCII logo, in full — and the one deliberate departure
+
+The legacy app's logo was drawn from block characters (█ ▀ ▄) and set at the
+terminal's 24px face with the terminal's 1.3333 line height. Those block
+characters fill their em box, so an 8px gap between every row broke the
+letterforms into horizontal stripes. The logo read as SEGMENTED.
+
+The rebuild's first attempt inherited the terminal's line height and matched
+the legacy exactly — segmented included. The solid version was wanted.
+
+Three ways to get solid letterforms, and what each costs:
+
+| | | Result |
+|---|---|---|
+| **A** | 24px, line-height 1 | Solid, but **216px tall** — 72px short of where the logo used to sit. Everything below it moves, and the terminal's vertical centring changes with it. |
+| **B** | **32px, line-height 1** | **Solid AND exactly 320px tall** — the original height, so nothing below the logo moves. The logo is ~33% wider than the text column and overhangs it to the right, the way a wide banner overflows in a real terminal. |
+| **C** | 24px, line-height 1, `transform: scaleY(1.3333)` | Solid, original height, original width — but a CSS transform does not affect layout, so the scaled art **overlaps the tips below it**, and the letterforms are vertically stretched. |
+
+B shipped first, but overhung the text column by 221px. **What finally shipped is C with a 320px `AsciiFrame`** reserving the layout space the transform does not: solid, 720px wide (no overhang), 320px tall (nothing below moves).
+
+**This is the one visual thing in the rebuild that does not match the legacy
+app**, and it is deliberate.
+
+#### The halftone bug, in full
+
+The legacy app's project pages had a **halftone dither overlay** — two stacked
+layers, a drifting dot pattern and a flickering wash, both stepped
+(`steps(6, end)`) so the pattern JUMPED between positions rather than sliding.
+It is the signature look of the project pages, and the rebuild lost it
+entirely.
+
+The cause was a stacking-context mistake, and it is worth writing down
+because the symptom is a missing animation with nothing in the console to
+explain it.
+
+The legacy app's structure was:
+
+```
+.bg-canvas            (static)
+  .bg-elev           (static, opaque background)
+    .site-container
+      .halftone-overlay   (position: fixed; z-index: 0)
+      content             (position: relative; z-index: 2)
+```
+
+The overlay is a POSITIONED element, so it paints in the positioned-descendants
+layer — ABOVE the in-flow background of `.bg-elev` and BELOW the content at
+`z-index: 2`. That is why the dither shows.
+
+The obvious rewrite puts the overlay BESIDE the elevated band and gives the
+band `position: relative; z-index: 1` to keep it above the page background.
+That makes the band a stacking context at level 1 — which paints ABOVE the
+overlay at level 0 — and the band's opaque background hides the dither
+completely.
+
+**The rule: the overlay goes INSIDE the elevated band, the band stays static,
+and the content carries `z-index: 2`.**
+
+#### The "sharper" difference, in full — and then reversed
+
+The legacy app set **no font smoothing on the body**. The rebuild added
+`-webkit-font-smoothing: antialiased` — a very common default. On a
+pure-black canvas it softens every glyph edge: the monospace text reads grey
+rather than white, and the ASCII logo's block characters blur into each other.
+
+The first fix removed it, to match the legacy exactly. **That was then
+reversed** — the antialiasing was put back, because the softer rendering is
+the one that was wanted.
+
+What survived from the legacy is the SPLIT: the body carries the smoothing
+default, and the pixel face opts out explicitly
+(`-webkit-font-smoothing: none`, `typography.pixelSmoothing`). A pixel font
+wants no smoothing at all, and that is a different decision from the body
+default.
+
+`DEVELOPMENT.txt` §3 records this row with a note, so the reversal is not
+mistaken for a regression later.
+
+#### Verified after the fixes
+
+```
+LEGACY  scrollY=40 docH=940  first line y=46   ASCII y=166 h=320  prompt y=782
+NEW     scrollY=40 docH=940  first line y=50   ASCII y=172 h=320  prompt y=780
+```
+
+Same scroll trace, same document height, same line heights, same content
+positions to within 4px — and the project pages' horizontal geometry is
+identical to the pixel (breadcrumb x=172, h1 w=936, container x=140 w=1000).
+
+The dithering animates identically: six frames captured 520ms apart show the
+same stepped drift in both.
+
+#### One more thing the comparison caught
+
+The prerender used `waitUntil: 'networkidle0'`, and the project pages autoplay
+a local mp4 — a media element keeps the network busy for as long as it is
+buffering, so `networkidle0` waits for a quiet a 3MB video may never deliver.
+The prerender was failing intermittently on the project pages for that reason.
+It now waits for `domcontentloaded` plus an explicit wait for the route's own
+content — faster (13s instead of 40s), and deterministic.
+
+---
