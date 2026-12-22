@@ -1,0 +1,26 @@
+{
+  "name": "landing",
+  "private": true,
+  "type": "module",
+  "description": "Grue — public site. The CLI is the landing page.",
+  "scripts": {
+    "dev": "vite --mode dev",
+    "build": "vite build --mode prod",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "lucide-react": "^0.441.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.3"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "vite": "^5.4.5"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
