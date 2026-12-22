@@ -34,6 +34,12 @@ yarn-error.log*
 # ── .txt Whitelist
 !landing/public/robots.txt
 
+# The rebuild's pinned actions + development record. Kept in the repo on
+# purpose — it is the one file that says what was decided and why, and a
+# decision log that is not in version control is a decision log that is
+# gone the next time a branch is cut.
+!DEVELOPMENT.txt
+
 # ── project documentation ─────────────────────────────────────────────────
 # The conventions doc is a local working copy of the shared template with
 # this repo's §13 filled in. The durable rules live in the owning files'
