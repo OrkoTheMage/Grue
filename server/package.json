@@ -21,6 +21,8 @@
     "mongoose": "^8.7.0"
   },
   "engines": {
-    "node": ">=20"
-  }
+    "node": ">=20",
+    "yarn": "1.x"
+  },
+  "packageManager": "yarn@1.22.22"
 }
