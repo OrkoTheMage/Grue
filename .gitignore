@@ -1,47 +1,57 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
+# ── dependencies ─────────────────────────────────────────────────────────
+node_modules/
+.yarn/
 .pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
 
-# testing
-/coverage
+# ── env (never commit real secrets) ─────────────────────────────────────
+.env
+.env.*
+!.env.example
 
-# next.js
-/.next/
-/out/
+# ── destructive dev tools
+**/reset-db.mjs
 
-# production
-/build
+# ── build output ────────────────────────────────────────────────────────
+**/dist/
+**/.next/
+**/.cache/
 
-# misc
-.DS_Store
-*.pem
-
-# debug
+# ── logs ────────────────────────────────────────────────────────────────
+*.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-.pnpm-debug.log*
 
-# env files
-.env*
+# ── editor / OS ─────────────────────────────────────────────────────────
+.DS_Store
+.vscode/
+.idea/
+*.swp
 
-# vercel
-.vercel
+# ── scratch / temp ──────────────────────────────────────────────────────
+*.txt
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# ── .txt Whitelist
+!landing/public/robots.txt
 
-# npm lockfile
-package-lock.json
+# ── project documentation ─────────────────────────────────────────────────
+# The conventions doc is a local working copy of the shared template with
+# this repo's §13 filled in. The durable rules live in the owning files'
+# doc-comments and in the README — see PROJECT-CONVENTIONS.md §13.6.
+PROJECT-CONVENTIONS.md
 
-# dev / planning notes
-/*.txt
+# ── root lockfile (convention: each sub-project tracks its own) ────────
+# /landing/yarn.lock  → tracked
+# /server/yarn.lock   → tracked
+/yarn.lock
+
+# ── vercel ──────────────────────────────────────────────────────────────
+.vercel/
+
+# ── runtime ─────────────────────────────────────────────────────────────
+*.pid
+.tmp/
+
+# ── smoke test temp files (written to landing/ at runtime, deleted in finally) ──
+landing/.smoke-entry.mjs
+landing/.smoke-bundle.mjs
