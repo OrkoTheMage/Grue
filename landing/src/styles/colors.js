@@ -101,6 +101,13 @@ export const colors = Object.freeze({
 
   /** The Play button's surface on hover — GitHub green. */
   playSurface: '#28a745',
+
+  // ── Placeholders ───────────────────────────────────────────────────────────
+  /** The empty-state panel's wash — a "nothing here yet" surface. */
+  surfaceWash: 'rgba(255, 255, 255, 0.05)',
+
+  /** The empty-state panel's ghost text. */
+  textGhost: 'rgba(255, 255, 255, 0.3)',
 })
 
 export default colors

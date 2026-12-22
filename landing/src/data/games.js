@@ -19,6 +19,7 @@ const games = {
     github: 'https://github.com/Homies-LLC/In-Between',
     playUrl: 'https://homies-llc.github.io/In-Between/',
     video: null,
+    localVideo: '/games/in-between/demo.mp4',
     screenshots: [
       { src: '/games/in-between/screenshot-1.png', alt: 'In-Between screenshot 1' },
       { src: '/games/in-between/screenshot-2.png', alt: 'In-Between screenshot 2' },
@@ -39,10 +40,14 @@ const games = {
     github: 'https://github.com/OrkoTheMage/Sigil-The-City-of-Doors',
     playUrl: 'https://orkothemage.github.io/Sigil-The-City-of-Doors/sigil.html',
     video: null,
+    localVideo: '/games/sigil/demo.mp4',
     screenshots: [
       { src: '/games/sigil/screenshot-1.png', alt: 'Sigil screenshot 1' },
       { src: '/games/sigil/screenshot-2.png', alt: 'Sigil screenshot 2' },
       { src: '/games/sigil/screenshot-3.png', alt: 'Sigil screenshot 3' },
+      { src: '/games/sigil/screenshot-4.png', alt: 'Sigil screenshot 4' },
+      { src: '/games/sigil/screenshot-5.png', alt: 'Sigil screenshot 5' },
+      { src: '/games/sigil/screenshot-6.png', alt: 'Sigil screenshot 6' },
     ],
   },
 
@@ -56,6 +61,7 @@ const games = {
     github: 'https://github.com/OrkoTheMage/Venture',
     playUrl: null,
     video: null,
+    localVideo: '/games/venture/demo.mp4',
     screenshots: [
       { src: '/games/venture/screenshot-1.png', alt: 'Venture screenshot 1' },
       { src: '/games/venture/screenshot-2.png', alt: 'Venture screenshot 2' },

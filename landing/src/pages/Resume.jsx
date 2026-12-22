@@ -79,7 +79,7 @@ export default function Resume() {
       <ProjectShell>
         <Page>
           <Breadcrumb>
-            <PixelText as="span" neon style={{ fontSize: '0.5rem' }}>
+            <PixelText as="span" neon small style={{ fontSize: '0.5rem' }}>
               grue.sh / resume
             </PixelText>
           </Breadcrumb>
@@ -103,7 +103,7 @@ export default function Resume() {
           </Actions>
 
           <Footer>
-            <PixelText as="span" style={{ fontSize: '0.45rem' }}>
+            <PixelText as="span" small style={{ fontSize: '0.45rem' }}>
               grue.sh
             </PixelText>
           </Footer>

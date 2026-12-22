@@ -65,6 +65,17 @@ body {
   background: var(--color-canvas);
   color: var(--color-text-primary);
   font-family: var(--font-mono);
+  /* Font smoothing ON, deliberately.
+   *
+   * The legacy app set no smoothing on the body, which made the terminal's
+   * monospace text and the ASCII logo's block characters read harder on the
+   * pure-black canvas. It was restored on purpose — the softer rendering is
+   * the one that was wanted.
+   *
+   * The pixel face still opts OUT explicitly (see
+   * styles/typography.js > pixelSmoothing): a pixel font wants no smoothing
+   * at all, and that is a different decision from the body default.
+   */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

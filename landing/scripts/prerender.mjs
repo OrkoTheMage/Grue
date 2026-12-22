@@ -245,10 +245,29 @@ const run = async () => {
       })
 
       await page.setViewport({ width: 1280, height: 900 })
+
+      // `domcontentloaded` plus an explicit wait for the route's own content
+      // — NOT `networkidle0`.
+      //
+      // The project pages autoplay a local mp4. A media element keeps the
+      // network busy for as long as it is buffering, so `networkidle0` waits
+      // for a quiet that a 3MB video may never deliver, and the prerender
+      // fails on a page that rendered perfectly well.
+      //
+      // Waiting for the content to be IN the DOM is both faster and
+      // deterministic: it is the thing the prerender actually cares about.
       await page.goto(`http://127.0.0.1:${port}${route.path}`, {
-        waitUntil: 'networkidle0',
+        waitUntil: 'domcontentloaded',
         timeout: 30000,
       })
+
+      if (route.expect) {
+        await page.waitForFunction(
+          (text) => document.body?.textContent?.includes(text),
+          { timeout: 20000 },
+          route.expect,
+        )
+      }
 
       // The SEO component writes the head in an effect; give it a tick.
       await new Promise((resolve) => setTimeout(resolve, 400))

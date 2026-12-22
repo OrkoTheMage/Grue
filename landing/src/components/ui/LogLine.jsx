@@ -32,9 +32,16 @@ import { toneColors, TONES } from '../../utils/tones.js'
 const Line = styled.div`
   font-family: ${typography.mono};
   font-size: ${typography.size};
-  line-height: 1.35;
-  white-space: pre-wrap;
-  word-break: break-word;
+  line-height: ${typography.lineHeightTerminal};
+  /* "pre", not "pre-wrap".
+   *
+   * A terminal line does not wrap. The legacy app used whitespace-pre on
+   * its log lines, and it matters: the tips line starts with the U+25A0
+   * BLACK SQUARE character, whose advance width is not a whole monospace
+   * cell, so the line is a hair wider than the block. "pre-wrap" breaks it
+   * onto two lines where the legacy app let it run over. "pre" is what the
+   * legacy did. */
+  white-space: pre;
   color: ${({ $tone }) => toneColors[$tone] ?? toneColors[TONES.default]};
 
   a {
@@ -50,22 +57,35 @@ const Segment = styled.span`
 /**
  * The ASCII logo.
  *
- * The legacy app had the logo start invisible (`.ascii-text { opacity: 0 }`)
- * and fade it in by adding a class to the element once the typing was
- * done — a `document.querySelector` and a `classList.add` from outside
- * React.
+ * The legacy app had the logo start invisible and fade it in once the typing
+ * was done. The rebuild does the same inside React: the entry carries an
+ * `ascii` flag and the animation runs from the moment it is added.
  *
- * The rebuild does the same thing without leaving React: the entry carries
- * an `ascii` flag, and the animation runs from the moment the entry is
- * added. The glow runs forever; the fade runs once.
+ * SOLID, at the original size and position.
+ *
+ * The art is drawn from block characters that fill their em box, so it only
+ * reads as whole letters when the rows TOUCH. The legacy app's 1.3333 line
+ * height left an 8px gap between every row, which segmented the letters.
+ *
+ * The fix keeps the legacy's 24px face (so the art is exactly the 720px text
+ * column wide, no overhang) and a line height of 1 (rows touch), then stretches
+ * the art vertically by 1.3333 so it is the legacy's 320px tall again. A CSS
+ * transform does not take up layout space, so the art sits in a Frame that
+ * reserves the 320px itself; without it the stretched art overlaps the tips.
  */
+const AsciiFrame = styled.div`
+  height: 320px;
+`
+
 const Ascii = styled.pre`
   margin: 0;
   font-family: ${typography.mono};
   font-size: ${typography.size};
-  line-height: 1.2;
+  line-height: 1;
   white-space: pre;
   color: ${colors.textPrimary};
+  transform: scaleY(1.3333);
+  transform-origin: top left;
   animation: ${glow} 1.5s ease-in-out infinite alternate, ${fadeIn} 1.5s ease-in;
 
   @media (prefers-reduced-motion: reduce) {
@@ -80,7 +100,11 @@ export default function LogLine({ entry }) {
   const { text, tone = TONES.default, href, segments, ascii } = entry
 
   if (ascii) {
-    return <Ascii>{text}</Ascii>
+    return (
+      <AsciiFrame>
+        <Ascii>{text}</Ascii>
+      </AsciiFrame>
+    )
   }
 
   if (segments) {

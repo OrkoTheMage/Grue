@@ -31,9 +31,6 @@ const projects = {
       { src: '/projects/js-presenter/screenshot-4.png', alt: 'JS Presenter screenshot 4' },
       { src: '/projects/js-presenter/screenshot-5.png', alt: 'JS Presenter screenshot 5' },
       { src: '/projects/js-presenter/screenshot-6.png', alt: 'JS Presenter screenshot 6' },
-      { src: '/projects/js-presenter/screenshot-7.png', alt: 'JS Presenter screenshot 7' },
-      { src: '/projects/js-presenter/screenshot-8.png', alt: 'JS Presenter screenshot 8' },
-      { src: '/projects/js-presenter/screenshot-9.png', alt: 'JS Presenter screenshot 9' },
     ],
   },
 
@@ -74,6 +71,8 @@ const projects = {
       { src: '/projects/orkos-todo-tool/screenshot-2.png', alt: "Orko's Todo Tool screenshot 2" },
       { src: '/projects/orkos-todo-tool/screenshot-3.png', alt: "Orko's Todo Tool screenshot 3" },
       { src: '/projects/orkos-todo-tool/screenshot-4.png', alt: "Orko's Todo Tool screenshot 4" },
+      { src: '/projects/orkos-todo-tool/screenshot-5.png', alt: "Orko's Todo Tool screenshot 5" },
+      { src: '/projects/orkos-todo-tool/screenshot-6.png', alt: "Orko's Todo Tool screenshot 6" },
     ],
   },
 

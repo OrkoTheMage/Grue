@@ -172,7 +172,7 @@ async function main() {
   // .env.dev.
   const childEnv = { ...process.env, NODE_ENV: nodeEnv, PORT: String(serverPort) }
 
-  const { result } = concurrently(
+  const { result, commands } = concurrently(
     [
       {
         command: 'node_modules/.bin/vite --mode ' + env,
@@ -191,6 +191,22 @@ async function main() {
     ],
     { timestampFormat: 'HH:mm:ss' },
   )
+
+  // Kill the children when the wrapper is signalled.
+  //
+  // `concurrently` handles a SIGINT it receives itself, but the wrapper is
+  // normally run through `yarn`, which spawns it from a shell — and a
+  // shell does not forward signals to its own children. A SIGTERM aimed at
+  // the wrapper alone would otherwise leave the Vite dev server and the API
+  // running, holding ports 3000 and 5000, with nothing to stop them.
+  const shutdown = () => {
+    for (const command of commands) {
+      command.kill()
+    }
+  }
+
+  process.on('SIGTERM', shutdown)
+  process.on('SIGINT', shutdown)
 
   result.then(
     () => process.exit(0),

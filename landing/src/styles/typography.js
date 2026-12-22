@@ -41,7 +41,16 @@ export const typography = Object.freeze({
   pixelTrackingSmall: '0.01em',
 
   /** The terminal's body size. */
-  size: '1.125rem',
+  size: '1.5rem',
+
+  /**
+   * The terminal's line height.
+   *
+   * 32px on a 24px face — the ratio Tailwind's `text-2xl` uses, and the
+   * legacy app's. The terminal's readability depends on it: the log lines
+   * are 32px tall with a 8px gap, and at anything tighter they crowd.
+   */
+  lineHeightTerminal: 1.3333,
 
   /** The terminal's small print. */
   sizeSmall: '0.875rem',
@@ -54,6 +63,9 @@ export const typography = Object.freeze({
 
   /** The project pages' lead paragraph line-height. */
   lineHeightLead: 1.75,
+
+  /** The empty-state placeholder's label size. */
+  sizePlaceholder: '0.6rem',
 })
 
 export default typography

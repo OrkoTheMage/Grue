@@ -10,7 +10,7 @@ import { media } from '../styles/breakpoints.js'
 import projects from '../data/projects.js'
 import games from '../data/games.js'
 import { projectTagColors, gameTagColors, tagPalette } from '../data/tagColors.js'
-import { Github } from 'lucide-react'
+import { Github, Play } from 'lucide-react'
 
 /**
  * landing/src/pages/Project.jsx
@@ -93,9 +93,9 @@ const Body = styled.p`
 `
 
 const TextBox = styled.div`
-  padding: 1.25rem 1.5rem;
-  border: 1px solid ${colors.borderSubtle};
-  border-radius: 6px;
+  padding: 1.5rem;
+  border: 1px solid ${colors.borderStrong};
+  border-radius: 4px;
   background: ${colors.canvas};
 `
 
@@ -105,11 +105,14 @@ const Placeholder = styled.div`
   justify-content: center;
   max-width: 800px;
   height: 360px;
-  border: 1px dashed ${colors.borderFaint};
-  border-radius: 6px;
-  font-family: ${typography.mono};
-  font-size: ${typography.sizeSmall};
-  color: ${colors.textFaint};
+  border: 2px dashed ${colors.borderSubtle};
+  border-radius: 8px;
+  background: ${colors.surfaceWash};
+  font-family: ${typography.pixel};
+  font-size: ${typography.sizePlaceholder};
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: ${colors.textGhost};
 `
 
 const Footer = styled.footer`
@@ -151,7 +154,7 @@ export default function Project() {
       <ProjectShell>
         <Page>
           <Breadcrumb>
-            <PixelText as="span" neon style={{ fontSize: '0.5rem' }}>
+            <PixelText as="span" neon small style={{ fontSize: '0.5rem' }}>
               grue.sh / {itemType} / {item.slug}
             </PixelText>
           </Breadcrumb>
@@ -172,12 +175,13 @@ export default function Project() {
             <Actions>
               {item.github && item.slug !== 'cli-system-fetch' && (
                 <Button variant="external" href={item.github}>
-                  <Github />
+                  <Github size={18} />
                   GitHub
                 </Button>
               )}
               {item.playUrl && (
                 <Button variant="play" href={item.playUrl}>
+                  <Play size={18} />
                   Play
                 </Button>
               )}
@@ -254,7 +258,7 @@ export default function Project() {
           <Divider />
 
           <Footer>
-            <PixelText as="span" style={{ fontSize: '0.45rem' }}>
+            <PixelText as="span" small style={{ fontSize: '0.45rem' }}>
               grue.sh
             </PixelText>
           </Footer>

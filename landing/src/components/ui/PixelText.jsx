@@ -33,11 +33,32 @@ const Neon = styled(Base)`
   }
 `
 
-export default function PixelText({ as = 'span', neon = false, children, ...rest }) {
-  const Component = neon ? Neon : Base
+/**
+ * The SMALL tracking.
+ *
+ * The legacy app had two pixel classes: `.pixel-font` (tracking 0.07em) for
+ * the headings, and `.pixel-font-small` (tracking 0.01em) for the breadcrumb,
+ * the buttons and the footer. The small one is not merely a smaller size —
+ * it is a different tracking, and the pixel face is unreadable at 0.07em
+ * below about a rem.
+ */
+const Small = styled(Base)`
+  letter-spacing: ${typography.pixelTrackingSmall};
+`
+
+export default function PixelText({
+  as = 'span',
+  neon = false,
+  small = false,
+  children,
+  ...rest
+}) {
+  const Component = small ? Small : Base
+  const Styled = neon ? Neon : Component
+
   return (
-    <Component as={as} {...rest}>
+    <Styled as={as} {...rest}>
       {children}
-    </Component>
+    </Styled>
   )
 }

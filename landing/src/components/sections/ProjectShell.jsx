@@ -13,6 +13,33 @@ import { media } from '../../styles/breakpoints.js'
  * flickering wash — implemented here with pseudo-elements. The legacy app
  * had them as `::before` and `::after` on a `.halftone-overlay` class; the
  * rebuild keeps the same structure and the same keyframes.
+ *
+ * ── Why the overlay sits INSIDE the elevated band ──────────────────────────
+ *
+ * This is the one place where the rebuild's markup has to copy the legacy
+ * app's EXACTLY, and it is worth spelling out because getting it wrong
+ * makes the overlay vanish with nothing in the console to say why.
+ *
+ * The legacy app's structure was:
+ *
+ *     .bg-canvas            (static)
+ *       .bg-elev           (static, opaque background)
+ *         .site-container
+ *           .halftone-overlay   (position: fixed; z-index: 0)
+ *           content             (position: relative; z-index: 2)
+ *
+ * The overlay is a POSITIONED element, so it paints in the positioned-
+ * descendants layer — ABOVE the in-flow background of `.bg-elev` and
+ * BELOW the content at `z-index: 2`. That is why the dither shows.
+ *
+ * The obvious-looking rewrite puts the overlay beside the elevated band
+ * instead of inside it, and gives the band `position: relative; z-index: 1`
+ * to keep it above the page background. That makes the band a stacking
+ * context at level 1 — which paints ABOVE the overlay at level 0 — and the
+ * band's opaque background hides the dither completely.
+ *
+ * So: the overlay goes INSIDE the elevated band, the band stays static,
+ * and the content carries `z-index: 2`.
  */
 
 const Root = styled.div`
@@ -20,6 +47,13 @@ const Root = styled.div`
   min-height: 100vh;
   min-height: 100dvh;
   background: ${colors.pageCanvas};
+`
+
+const Elevated = styled.div`
+  position: relative;
+  background: ${colors.surface};
+  min-height: 100vh;
+  min-height: 100dvh;
 `
 
 const Halftone = styled.div`
@@ -64,12 +98,15 @@ const Halftone = styled.div`
   }
 `
 
-const Elevated = styled.div`
+/**
+ * The content layer.
+ *
+ * `z-index: 2` puts it above the overlay — the overlay is at 0, and the
+ * content has to sit on top of the dither, not under it.
+ */
+const Content = styled.div`
   position: relative;
-  z-index: 1;
-  background: ${colors.surface};
-  min-height: 100vh;
-  min-height: 100dvh;
+  z-index: 2;
 `
 
 const Container = styled.div`
@@ -90,9 +127,11 @@ const Container = styled.div`
 export default function ProjectShell({ children }) {
   return (
     <Root>
-      <Halftone aria-hidden="true" />
       <Elevated>
-        <Container>{children}</Container>
+        <Halftone aria-hidden="true" />
+        <Content>
+          <Container>{children}</Container>
+        </Content>
       </Elevated>
     </Root>
   )

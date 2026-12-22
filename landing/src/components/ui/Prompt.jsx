@@ -18,14 +18,17 @@ import { typography } from '../../styles/typography.js'
  * The input is transparent and borderless, with a BLOCK caret — the legacy
  * app's `.cli-input` class. A block caret is the terminal's voice; the
  * default bar belongs to a form.
+ *
+ * The width comes from the terminal's BLOCK, not from here: the legacy app
+ * had one `max-w-3xl` element holding both the log and the prompt, and a
+ * second width rule on the prompt would only be a second thing to keep in
+ * step.
  */
 
 const Row = styled.div`
   display: flex;
   align-items: center;
-  width: 100%;
-  max-width: 48rem;
-  margin: 3rem auto 0;
+  margin-top: 3rem;
   font-family: ${typography.mono};
   font-size: ${typography.size};
 `
@@ -54,9 +57,11 @@ const Input = styled.input`
   background: transparent;
   border: none;
   outline: none;
+  padding: 0;
   color: ${colors.textPrimary};
   font-family: ${typography.mono};
   font-size: ${typography.size};
+  line-height: ${typography.lineHeightTerminal};
   caret-color: ${colors.textPrimary};
   caret-shape: block;
 
