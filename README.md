@@ -44,11 +44,12 @@ grue/
 │       ├── components/
 │       │   ├── ui/           # reusable primitives — no project vocabulary
 │       │   ├── sections/     # page-level shells
-│       │   └── seo/          # <SEO /> component
+│       │   ├── seo/          # <SEO /> component
+│       │   └── mobile/       # the touch device's file tree
 │       ├── pages/            # one file per route
 │       ├── hooks/            # one hook per concern
 │       ├── context/          # cross-cutting providers
-│       ├── utils/            # pure helpers
+│       ├── utils/            # the command registry + pure helpers
 │       ├── styles/           # colors.js, typography.js, breakpoints.js, animations.js
 │       ├── data/             # static content — projects, games, tag colours
 │       ├── api.js            # the only HTTP entry point
@@ -146,11 +147,12 @@ yarn smoke:landing    # renders every route, walks every element
 yarn smoke:server     # the auth + stats + secrets round-trip, against Mongo
 ```
 
-`smoke:server` is **self-contained**: it starts an ephemeral MongoDB, boots the
-real API in-process, runs every assertion over HTTP, and tears the whole thing
-down. No database, no running server, no setup — it works on a fresh clone.
+Both are **self-contained** — no database, no running server, no browser, no
+setup. `smoke:server` starts an ephemeral MongoDB and boots the real API
+in-process; `smoke:landing` bundles the app with esbuild and renders it in
+JSDOM. They work on a fresh clone.
 
-Point it at a deployed API with `--url=`:
+`smoke:server` can also run against a deployed API:
 
 ```sh
 MONGODB_URI='<the prod connection string>' \
