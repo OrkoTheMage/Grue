@@ -10,7 +10,7 @@
     "dev:server": "cd server && yarn dev",
     "install:all": "yarn install && cd landing && yarn install && cd ../server && yarn install",
     "smoke:landing": "node scripts/smoke-landing.mjs",
-    "smoke:server": "node scripts/smoke-server.mjs"
+    "smoke:server": "NODE_PATH=./server/node_modules node scripts/smoke-server.mjs"
   },
   "engines": {
     "node": ">=20"
@@ -18,6 +18,7 @@
   "devDependencies": {
     "concurrently": "^9.0.0",
     "esbuild": "^0.21.5",
-    "jsdom": "^30.1.2"
+    "jsdom": "^30.1.2",
+    "mongodb-memory-server": "^12.1.0"
   }
 }
