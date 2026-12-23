@@ -29,6 +29,7 @@ yarn-error.log*
 *.swp
 
 # ── scratch / temp ──────────────────────────────────────────────────────
+# `*.txt` is broad on purpose: catches any stray notes/checklists
 *.txt
 
 # ── .txt Whitelist
@@ -41,14 +42,9 @@ yarn-error.log*
 !DEVELOPMENT.txt
 
 # ── project documentation ─────────────────────────────────────────────────
-# The conventions doc is a local working copy of the shared template with
-# this repo's §13 filled in. The durable rules live in the owning files'
-# doc-comments and in the README — see PROJECT-CONVENTIONS.md §13.6.
 PROJECT-CONVENTIONS.md
 
 # ── root lockfile (convention: each sub-project tracks its own) ────────
-# /landing/yarn.lock  → tracked
-# /server/yarn.lock   → tracked
 /yarn.lock
 
 # ── vercel ──────────────────────────────────────────────────────────────
@@ -59,6 +55,5 @@ PROJECT-CONVENTIONS.md
 .tmp/
 
 # ── smoke test temp files (written to landing/ at runtime, deleted in finally) ──
-# The bundle is temporary. The entry point (landing/scripts/smoke-entry.jsx)
-# is committed — it is part of the harness.
+landing/.smoke-entry.mjs
 landing/.smoke-bundle.mjs
