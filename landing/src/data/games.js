@@ -26,7 +26,6 @@ const games = {
       { src: '/games/in-between/screenshot-3.png', alt: 'In-Between screenshot 3' },
       { src: '/games/in-between/screenshot-4.png', alt: 'In-Between screenshot 4' },
       { src: '/games/in-between/screenshot-5.png', alt: 'In-Between screenshot 5' },
-      { src: '/games/in-between/screenshot-6.png', alt: 'In-Between screenshot 6' },
     ],
   },
 
